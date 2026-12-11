@@ -6,6 +6,7 @@
   <title>CarFS - Simulador de voo</title>
   <link rel="stylesheet" href="https://cesium.com/downloads/cesiumjs/releases/1.123/Build/Cesium/Widgets/widgets.css" />
   <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/yorha.min.css" />
   <script src="https://cesium.com/downloads/cesiumjs/releases/1.123/Build/Cesium/Cesium.js"></script>
 </head>
 <body>
@@ -19,6 +20,7 @@
     ↑/↓ profundor (↓ = puxa, nariz sobe) · ←/→ ailerons<br />
     Q/E leme · W/S motor · B ou Espaço freio<br />
     F/V flaps · T/G compensador (trim)<br />
+    Y piloto automático (mantém rumo, altitude e velocidade)<br />
     C câmera (Externa → Cockpit → Livre → Fly-by) · 1-4 modo direto<br />
     Mouse: arraste p/ orbitar ou olhar · roda/pinça p/ zoom<br />
     P pausa · R reiniciar
@@ -36,6 +38,29 @@
       <option value="assets/B787.glb">Boeing 787</option>
       <option value="assets/DassaultMirage.glb">Dassault Mirage</option>
     </select>
+    <div id="autopilot-controls">
+      <b>Piloto automático</b>
+      <div>
+        <input id="ap-toggle" type="button" value="Ligar AP" aria-pressed="false" />
+        <span id="ap-status" aria-live="polite">Desligado</span>
+      </div>
+      <div>
+        <label for="ap-heading-down">Rumo:</label>
+        <input id="ap-heading-down" type="button" value="-10°" aria-label="Reduzir rumo alvo em 10 graus" disabled />
+        <output id="ap-target-heading">---</output>
+        <input id="ap-heading-up" type="button" value="+10°" aria-label="Aumentar rumo alvo em 10 graus" disabled />
+      </div>
+      <div>
+        <label for="ap-altitude-down">Altitude:</label>
+        <input id="ap-altitude-down" type="button" value="-500 ft" aria-label="Reduzir altitude alvo em 500 pés" disabled />
+        <output id="ap-target-altitude">---</output>
+        <input id="ap-altitude-up" type="button" value="+500 ft" aria-label="Aumentar altitude alvo em 500 pés" disabled />
+      </div>
+      <div>
+        <label for="ap-target-ias">Velocidade:</label>
+        <output id="ap-target-ias">---</output> kt
+      </div>
+    </div>
   </div>
   <div id="hud">
     <div class="inst ai"><div id="ai-horizon"></div><div class="ai-plane"></div></div>
