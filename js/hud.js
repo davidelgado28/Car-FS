@@ -67,4 +67,30 @@ export class HUD {
     w.className = cls; 
     this._set("cammode", "CÂMERA: " + (camLabel || "Externa")); 
   } 
+
+  updateAutopilot(autopilot, model) {
+    const unavailable = model.crashed || model.onGround;
+    const toggle = $("ap-toggle");
+    toggle.value = autopilot.engaged ? "Desligar AP" : "Ligar AP";
+    toggle.disabled = !autopilot.engaged && unavailable;
+    toggle.setAttribute("aria-pressed", String(autopilot.engaged));
+
+    const status = autopilot.engaged
+      ? "Ativado"
+      : model.crashed ? "Reinicie o voo"
+        : model.onGround ? "Disponível após decolar" : "Desligado";
+    this._set("ap-status", status);
+    this._set("ap-target-heading", autopilot.engaged
+      ? `${String(Math.round(autopilot.targetHeading) % 360).padStart(3, "0")}°`
+      : "---");
+    this._set("ap-target-altitude", autopilot.engaged
+      ? `${Math.round(autopilot.targetAltitude * M_TO_FT)} ft`
+      : "---");
+    this._set("ap-target-ias", autopilot.engaged
+      ? String(Math.round(autopilot.targetIas * MS_TO_KT))
+      : "---");
+
+    ["ap-heading-down", "ap-heading-up", "ap-altitude-down", "ap-altitude-up"]
+      .forEach((id) => { $(id).disabled = !autopilot.engaged; });
+  }
 }

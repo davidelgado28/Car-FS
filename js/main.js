@@ -5,6 +5,7 @@ import { FlightModel } from "./flightModel.js";
 import { InputManager } from "./input.js";
 import { CameraController } from "./cameras.js";
 import { HUD } from "./hud.js";
+import { Autopilot } from "./autopilot.js";
 
 (async function boot() {
   const { viewer, terrainOk, hasToken } = await createViewer();
@@ -24,7 +25,31 @@ import { HUD } from "./hud.js";
   model.reset(CONFIG.start);
   const cams = new CameraController(viewer, visual, CONFIG.camera);
   const hud = new HUD();
+  const autopilot = new Autopilot();
   const ui = { paused: false };
+
+  const refreshAutopilot = () => hud.updateAutopilot(autopilot, model);
+  const toggleAutopilot = () => {
+    autopilot.toggle(model);
+    refreshAutopilot();
+  };
+  document.getElementById("ap-toggle").addEventListener("click", toggleAutopilot);
+  document.getElementById("ap-heading-down").addEventListener("click", () => {
+    autopilot.adjustHeading(-10);
+    refreshAutopilot();
+  });
+  document.getElementById("ap-heading-up").addEventListener("click", () => {
+    autopilot.adjustHeading(10);
+    refreshAutopilot();
+  });
+  document.getElementById("ap-altitude-down").addEventListener("click", () => {
+    autopilot.adjustAltitude(-500 / 3.28084);
+    refreshAutopilot();
+  });
+  document.getElementById("ap-altitude-up").addEventListener("click", () => {
+    autopilot.adjustAltitude(500 / 3.28084);
+    refreshAutopilot();
+  });
 
   const input = new InputManager({
     camera: () => cams.toggle(),
@@ -32,13 +57,14 @@ import { HUD } from "./hud.js";
     cam2: () => cams.setMode(1),
     cam3: () => cams.setMode(2),
     cam4: () => cams.setMode(3),
-    reset: () => { model.reset(CONFIG.start); cams.snap(); },
+    reset: () => { autopilot.disengage(); model.reset(CONFIG.start); cams.snap(); refreshAutopilot(); },
     pause: () => (ui.paused = !ui.paused),
     flapsDown: () => (model.flaps = clamp(model.flaps + 1, 0, AIRCRAFT.flaps.length - 1)),
     flapsUp: () => (model.flaps = clamp(model.flaps - 1, 0, AIRCRAFT.flaps.length - 1)),
     trimUp: () => (model.trim = clamp(model.trim + 0.02, -0.5, 0.5)),
     trimDown: () => (model.trim = clamp(model.trim - 0.02, -0.5, 0.5)),
     help: () => hud.toggleHelp(),
+    autopilot: toggleAutopilot,
   }, CONFIG.invertPitchKeys);
 
   const globe = viewer.scene.globe;
@@ -66,9 +92,12 @@ import { HUD } from "./hud.js";
   viewer.scene.preRender.addEventListener(() => {
     const now = performance.now();
     const dt = Math.min((now - last) / 1000, 0.1); last = now;
-    const ctrl = input.update(dt);
+    let ctrl = input.update(dt);
 
     if (!ui.paused) {
+      if (autopilot.engaged && ctrl.manualOverride) autopilot.disengage();
+      const autopilotControls = autopilot.update(model);
+      if (autopilotControls) ctrl = { ...ctrl, ...autopilotControls };
       model.throttle = clamp(model.throttle + ctrl.throttleAxis * 0.35 * dt, 0, 1);
       sampleGround();
       for (let rem = dt; rem > 1e-6; ) { const h = Math.min(rem, 1 / 120); model.step(h, ctrl, groundH, slope); rem -= h; }
@@ -80,5 +109,6 @@ import { HUD } from "./hud.js";
     cams.update(ui.paused ? 0 : dt, position, rot, hdgRad, model);
     
     hud.update(model.telemetry, model, ui, cams.label);
+    refreshAutopilot();
   });
 })();    

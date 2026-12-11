@@ -1,5 +1,7 @@
 import { clamp } from "./math.js";
 
+const MANUAL_KEYS = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "KeyQ", "KeyE", "KeyW", "KeyS", "KeyB", "Space"];
+
 export class InputManager {
   constructor(handlers, invertPitch = true) {
     this.h = handlers; this.invert = invertPitch;
@@ -13,7 +15,7 @@ export class InputManager {
       const map = { KeyC: "camera", Digit1: "cam1", Digit2: "cam2", Digit3: "cam3", Digit4: "cam4",
         Numpad1: "cam1", Numpad2: "cam2", Numpad3: "cam3", Numpad4: "cam4",
         KeyR: "reset", KeyP: "pause", KeyF: "flapsDown", KeyV: "flapsUp",
-        KeyT: "trimUp", KeyG: "trimDown", KeyH: "help" };
+        KeyT: "trimUp", KeyG: "trimDown", KeyH: "help", KeyY: "autopilot" };
       const fn = map[e.code]; if (fn && this.h[fn]) this.h[fn]();
     });
     addEventListener("keyup", (e) => this.keys.delete(e.code));
@@ -31,6 +33,9 @@ export class InputManager {
     this.v.pitch = this._ramp(this.v.pitch, pitchT, dt, 1.2);
     this.v.roll = this._ramp(this.v.roll, this._axis("ArrowLeft", "ArrowRight"), dt, 2.5);
     this.v.yaw = this._ramp(this.v.yaw, this._axis("KeyQ", "KeyE"), dt, 2.5);
-    return { ...this.v, brake: this.keys.has("KeyB") || this.keys.has("Space"), throttleAxis: this._axis("KeyS", "KeyW") };
+    const brake = this.keys.has("KeyB") || this.keys.has("Space");
+    const throttleAxis = this._axis("KeyS", "KeyW");
+    const manualOverride = MANUAL_KEYS.some((key) => this.keys.has(key));
+    return { ...this.v, brake, throttleAxis, manualOverride };
   }
 }
