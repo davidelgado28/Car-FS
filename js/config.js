@@ -17,9 +17,9 @@ export const CONFIG = {
     "assets/A380.glb": { yaw: 90, pitch: 0, roll: 0, scale: 0.415, radius: 45.1 },
     "assets/B737.glb": { yaw: 90, pitch: 0, roll: 0, scale: 1.0,   radius: 20.9 },
     "assets/B787.glb": { yaw: 90, pitch: 0, roll: 0, scale: 1.0,   radius: 33.0 },
-    "assets/F16.glb":  { yaw: 90, pitch: 0, roll: 0, scale: 1.0,   radius: 9.0 },
-    "assets/E190.glb": { yaw: 90, pitch: 0, roll: 0, scale: 1.0,   radius: 21.0 },
-    "assets/E170.glb": { yaw: 90, pitch: 0, roll: 0, scale: 1.0,   radius: 17.5 },
+    "assets/F16.glb":  { yaw: 0, pitch: 0, roll: 0, scale: 1.0,   radius: 9.0 },
+    "assets/E190.glb": { yaw: 0, pitch: 0, roll: 0, scale: 1.0,   radius: 21.0 },
+    "assets/E170.glb": { yaw: 0, pitch: 0, roll: 0, scale: 1.0,   radius: 17.5 },
   },
 
   camera: {
