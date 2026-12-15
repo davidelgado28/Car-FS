@@ -10,6 +10,14 @@
 </head>
 <body>
   <div id="cesiumContainer"></div>
+  <div id="map-panel" aria-label="Mapa de voo">
+    <div id="mapContainer"></div>
+    <div id="map-aircraft" aria-hidden="true">
+      <svg viewBox="0 0 24 24" focusable="false"><path d="M12 1 15 17 12 14 9 17Z" /></svg>
+    </div>
+    <div id="map-label">MAPA · M</div>
+    <a id="map-attribution" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>
+  </div>
   <div id="loading">Carregando globo e terreno…</div>
   <div id="banner"></div>
   <div id="warn"></div>
@@ -20,7 +28,7 @@
     Q/E leme · W/S motor · B ou Espaço freio<br />
     F/V flaps · T/G compensador (trim)<br />
     Y piloto automático (mantém rumo, altitude e velocidade)<br />
-    C câmera (Externa → Cockpit → Livre → Fly-by) · 1-4 modo direto<br />
+    C câmera (Externa → Cockpit → Livre → Fly-by) · 1-4 modo direto · M mapa<br />
     Mouse: arraste p/ orbitar ou olhar · roda/pinça p/ zoom<br />
     P pausa · R reiniciar
   </div>

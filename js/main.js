@@ -6,6 +6,7 @@ import { InputManager } from "./input.js";
 import { CameraController } from "./cameras.js";
 import { HUD } from "./hud.js";
 import { Autopilot } from "./autopilot.js";
+import { FlightMap } from "./map.js";
 
 (async function boot() {
   const { viewer, terrainOk, hasToken } = await createViewer();
@@ -26,7 +27,20 @@ import { Autopilot } from "./autopilot.js";
   const cams = new CameraController(viewer, visual, CONFIG.camera);
   const hud = new HUD();
   const autopilot = new Autopilot();
-  const ui = { paused: false };
+  const flightMap = new FlightMap("mapContainer", document.getElementById("map-aircraft"));
+  const ui = { paused: false, mapVisible: false };
+  const setMapVisible = (visible) => {
+    ui.mapVisible = visible;
+    document.body.classList.toggle("map-open", visible);
+    if (visible) {
+      requestAnimationFrame(() => {
+        if (!ui.mapVisible) return;
+        viewer.resize();
+        flightMap.resize();
+        flightMap.update(model);
+      });
+    }
+  };
 
   const refreshAutopilot = () => hud.updateAutopilot(autopilot, model);
   const toggleAutopilot = () => {
@@ -53,6 +67,7 @@ import { Autopilot } from "./autopilot.js";
 
   const input = new InputManager({
     camera: () => cams.toggle(),
+    map: () => setMapVisible(!ui.mapVisible),
     cam1: () => cams.setMode(0),
     cam2: () => cams.setMode(1),
     cam3: () => cams.setMode(2),
@@ -110,5 +125,6 @@ import { Autopilot } from "./autopilot.js";
     
     hud.update(model.telemetry, model, ui, cams.label);
     refreshAutopilot();
+    if (ui.mapVisible) flightMap.update(model);
   });
 })();    
