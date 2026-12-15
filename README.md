@@ -20,4 +20,6 @@ The architecture of **Car-FS** was designed to be clean and easy to navigate. Th
 
 ## Controls
 
+Press **M** to show or hide the live flight map beside the 3D simulator; on narrow screens, the simulator and map are stacked. The aircraft marker follows the current position and heading.
+
 Press **Y** or use the on-screen controls to engage the autopilot in flight. It captures the current heading, altitude, and indicated airspeed; adjust the selected heading in 10° steps and altitude in 500 ft steps. Manual flight-control or throttle input disengages it automatically.
