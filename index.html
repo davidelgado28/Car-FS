@@ -18,7 +18,14 @@
     <div id="map-label">MAPA · M</div>
     <a id="map-attribution" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>
   </div>
-  <div id="loading">Carregando globo e terreno…</div>
+  <div id="loading" role="status" aria-live="polite" aria-busy="true">
+    <div class="loading-content">
+      <b>Carregando o terreno</b>
+      <div class="loading-bar" role="progressbar" aria-label="Carregando o terreno" aria-valuetext="Progresso indeterminado">
+        <div class="loading-bar-stripes"></div>
+      </div>
+    </div>
+  </div>
   <div id="banner"></div>
   <div id="warn"></div>
   <div id="cammode"></div>
