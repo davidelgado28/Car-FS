@@ -7,9 +7,11 @@ import { CameraController } from "./cameras.js";
 import { HUD } from "./hud.js";
 import { Autopilot } from "./autopilot.js";
 import { FlightMap } from "./map.js";
+import { hideLoadingWhenTilesReady } from "./loading.js";
 
 (async function boot() {
   const { viewer, terrainOk, hasToken } = await createViewer();
+  hideLoadingWhenTilesReady(viewer.scene.globe, document.getElementById("loading"));
   const banner = document.getElementById("banner");
   if (!hasToken) { banner.style.display = "block"; banner.textContent = "Sem token do Cesium ion: usando mapa OpenStreetMap e terreno plano (edite js/config.js)."; }
   else if (!terrainOk) { banner.style.display = "block"; banner.textContent = "Não foi possível carregar o World Terrain (verifique o token)."; }
@@ -97,11 +99,6 @@ import { FlightMap } from "./map.js";
       slope = h2 !== undefined ? clamp((h2 - h) / d, -1, 1) : 0;
     }
   }
-
-  const rm = globe.tileLoadProgressEvent.addEventListener((n) => {
-    if (n === 0) { document.getElementById("loading").classList.add("done"); rm(); }
-  });
-  setTimeout(() => document.getElementById("loading").classList.add("done"), 8000);
 
   let last = performance.now();
   viewer.scene.preRender.addEventListener(() => {
