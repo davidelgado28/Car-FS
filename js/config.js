@@ -7,19 +7,23 @@ export const CONFIG = {
   invertPitchKeys: true,
   start: { lat: -21.8425, lon: -46.5698, alt: 1265, headingDeg: 270, speed: 110 },
   modelScale: 1.0,
+  terrainTimeoutMs: 12000,
+  modelLoadTimeoutMs: 20000,
+  modelCacheSize: 3,
 
   modelOffsets: {
-    "assets/A318.glb": { yaw: 0,  pitch: 0, roll: 0, scale: 1.0,   radius: 22.9 },
-    "assets/A319.glb": { yaw: 0,  pitch: 0, roll: 0, scale: 1.0,   radius: 23.5 },
-    "assets/A320.glb": { yaw: 90, pitch: 0, roll: 0, scale: 1.0,   radius: 23.5 },
-    "assets/A321.glb": { yaw: 0,  pitch: 0, roll: 0, scale: 1.0,   radius: 26.8 },
-    "assets/A350.glb": { yaw: 90, pitch: 0, roll: 0, scale: 1.0,   radius: 37.1 },
-    "assets/A380.glb": { yaw: 90, pitch: 0, roll: 0, scale: 0.415, radius: 45.1 },
-    "assets/B737.glb": { yaw: 90, pitch: 0, roll: 0, scale: 1.0,   radius: 20.9 },
-    "assets/B787.glb": { yaw: 90, pitch: 0, roll: 0, scale: 1.0,   radius: 33.0 },
-    "assets/F16.glb":  { yaw: 180, pitch: 0, roll: 0, scale: 1.0,   radius: 9.0 },
-    "assets/E190.glb": { yaw: 180, pitch: 0, roll: 0, scale: 1.0,   radius: 21.0 },
-    "assets/E170.glb": { yaw: 180, pitch: 0, roll: 0, scale: 1.0,   radius: 17.5 },
+    "assets/A318.glb": { yaw: 0,  pitch: 0, roll: 0, scale: 1.0,   radius: 22.9, groundMinY: -0.781 },
+    "assets/A319.glb": { yaw: 0,  pitch: 0, roll: 0, scale: 1.0,   radius: 23.5, groundMinY: -0.781 },
+    "assets/A320.glb": { yaw: 90, pitch: 0, roll: 0, scale: 1.0,   radius: 23.5, groundMinY: -2.821 },
+    "assets/A321.glb": { yaw: 0,  pitch: 0, roll: 0, scale: 1.0,   radius: 26.8, groundMinY: -0.958 },
+    "assets/A350.glb": { yaw: 90, pitch: 0, roll: 0, scale: 1.0,   radius: 37.1, groundMinY: -4.072 },
+    "assets/A380.glb": { yaw: 90, pitch: 0, roll: 0, scale: 0.415, radius: 45.1, groundMinY: -9.15 },
+    "assets/B737.glb": { yaw: 90, pitch: 0, roll: 0, scale: 1.0,   radius: 20.9, groundMinY: -2.975 },
+    "assets/B787.glb": { yaw: 90, pitch: 0, roll: 0, scale: 1.0,   radius: 33.0, groundMinY: -4.388 },
+    "assets/DassaultMirage.glb": { yaw: 0, pitch: 0, roll: 0, scale: 1.0, radius: 8.0, groundMinY: 0 },
+    "assets/F16.glb":  { yaw: 180, pitch: 0, roll: 0, scale: 1.0,   radius: 9.0, groundMinY: 0.129 },
+    "assets/E190.glb": { yaw: 180, pitch: 0, roll: 0, scale: 1.0,   radius: 21.0, groundMinY: 0.337 },
+    "assets/E170.glb": { yaw: 180, pitch: 0, roll: 0, scale: 1.0,   radius: 17.5, groundMinY: 0.293 },
   },
 
   camera: {
@@ -31,6 +35,7 @@ export const CONFIG = {
     cockpit: [1.8, 0, 0.85], 
     cockpitAuto: true,       
     fovChase: 60, fovCockpit: 75, hideModelInCockpit: true,
+    chaseSpeedFov: 6,
   },
 };
 
@@ -64,4 +69,5 @@ export const AIRCRAFT = {
   rollFriction: 0.03, brakeFriction: 0.5, steerRate: 0.5,
   crashSink: 6,
   crashRoll: 30 * D2R, crashNose: 10 * D2R, crashTail: 15 * D2R, maxGroundPitch: 12 * D2R,
+  audioPitch: 1, audioGain: 1,
 };

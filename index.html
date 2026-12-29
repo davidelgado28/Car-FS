@@ -24,6 +24,7 @@
       <div class="loading-bar" role="progressbar" aria-label="Carregando o terreno" aria-valuetext="Progresso indeterminado">
         <div class="loading-bar-stripes"></div>
       </div>
+      <span id="loading-status">Iniciando o simulador…</span>
     </div>
   </div>
   <div id="banner"></div>
@@ -55,6 +56,13 @@
       <option value="assets/E190.glb">Embraer E190</option>
       <option value="assets/E170.glb">Embraer E170</option>
     </select>
+    <div class="environment-control">
+      <label for="time-of-day">Hora do voo (UTC)</label>
+      <input id="time-of-day" type="range" min="0" max="23.75" step="0.25" value="15" />
+      <output id="time-of-day-label" for="time-of-day">15:00</output>
+    </div>
+    <button id="audio-toggle" type="button" aria-pressed="false">Ativar áudio</button>
+    <span id="audio-status" role="status" aria-live="polite">Áudio desligado</span>
     <div id="autopilot-controls">
       <b>Piloto automático</b>
       <div>

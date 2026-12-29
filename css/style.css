@@ -22,6 +22,7 @@ body.map-open #hud { left:0; width:50vw; max-width:50vw; transform:none; justify
 .loading-bar { height:18px; overflow:hidden; border:1px solid #111; background:#fff; }
 .loading-bar-stripes { width:100%; height:100%; background:repeating-linear-gradient(135deg, #111 0 8px, #fff 8px 16px); animation:loading-stripes 1s linear infinite; }
 @keyframes loading-stripes { to { background-position:22.63px 0; } }
+#loading-status { display:block; margin-top:12px; color:#102a43; font-size:13px; line-height:1.4; }
 #banner { position:fixed; top:8px; left:50%; transform:translateX(-50%); background:rgba(180,90,0,.85); padding:6px 12px; border-radius:6px; font-size:12px; display:none; z-index:20; max-width:80vw; text-align:center; }
 #warn { position:fixed; top:18%; left:50%; transform:translateX(-50%); font-size:28px; font-weight:bold; letter-spacing:2px; text-shadow:0 0 8px #000; z-index:20; text-align:center; }
 #warn.stall { color:#ff4040; animation: blink .5s steps(2) infinite; }
@@ -32,6 +33,10 @@ body.map-open #hud { left:0; width:50vw; max-width:50vw; transform:none; justify
 #help.hidden { display:none; }
 #aircraft-selector { position:fixed; top:10px; right:10px; background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:8px 12px; font-size:12px; z-index:10; backdrop-filter: blur(4px); }
 #aircraft-selector select { background:#12263a; color:var(--fg); border:1px solid var(--line); border-radius:4px; padding:4px; font-family:inherit; cursor:pointer; margin-left:6px; }
+.environment-control { display:grid; grid-template-columns:1fr auto; align-items:center; gap:4px 8px; margin-top:10px; }
+.environment-control input { grid-column:1 / -1; width:100%; accent-color:var(--accent); }
+#audio-toggle { margin-top:8px; background:#12263a; color:var(--fg); border:1px solid var(--line); border-radius:4px; padding:5px 8px; font:inherit; cursor:pointer; }
+#audio-status { margin-left:6px; font-size:10px; opacity:.8; }
 
 #hud { position:fixed; bottom:12px; left:50%; transform:translateX(-50%); display:flex; gap:8px; z-index:10; }
 .inst { background:var(--bg); border:1px solid var(--line); border-radius:10px; padding:8px 12px; min-width:104px; text-align:center; backdrop-filter: blur(4px); }
@@ -59,4 +64,11 @@ body.map-open #hud { left:0; width:50vw; max-width:50vw; transform:none; justify
   body.map-open #hud { left:0; right:0; bottom:calc(50vh + 4px); width:100vw; max-width:100vw; gap:4px; padding:0 4px; }
   body.map-open #hud .inst { min-width:90px; padding:6px 8px; }
   body.map-open #hud .inst b { font-size:21px; }
+}
+
+@media (max-width: 700px) {
+  #hud { left:8px; right:8px; transform:none; flex-wrap:wrap; justify-content:center; gap:4px; }
+  .inst { min-width:78px; padding:6px 8px; }
+  .inst b { font-size:20px; }
+  #aircraft-selector { max-width:calc(100vw - 20px); }
 }

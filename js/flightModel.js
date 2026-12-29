@@ -1,5 +1,5 @@
 import { D2R, R2D, clamp, lerp, smoothstep, v3 } from "./math.js";
-import { G0, RHO0, isaDensity } from "./atmosphere.js";
+import { G0, RHO0, calibratedAirspeed, isaConditions } from "./atmosphere.js";
 
 const R_EARTH = 6371000;
 
@@ -12,11 +12,55 @@ export class FlightModel {
 
   reset(s) {
     this.lat = s.lat * D2R; this.lon = s.lon * D2R; this.alt = s.alt; 
-    this.setAttitude(s.headingDeg * D2R, 1 * D2R, 0);
-    this.vel = v3.scale(this.F, s.speed);
+    this.flaps = 0;
+    const heading = s.headingDeg * D2R;
+    const speed = Math.max(s.speed, 1);
+    const rho = isaConditions(this.alt).density;
+    const qbar = 0.5 * rho * speed * speed;
+    const maxThrust = Math.min(this.ac.staticThrust, this.ac.propPower / speed) * (rho / RHO0);
+    const flap = this.ac.flaps[0];
+    const evaluateTrim = (alpha) => {
+      const cl = this.ac.CL0 + flap.dCL + this.ac.CLalpha * alpha;
+      const cd = this.ac.CD0 + flap.dCD + this.ac.k * cl * cl;
+      const drag = cd * qbar * this.ac.wingArea;
+      const requiredThrust = drag / Math.max(Math.cos(alpha), 0.1);
+      const thrust = Math.min(requiredThrust, maxThrust);
+      return {
+        balance: cl * qbar * this.ac.wingArea * Math.cos(alpha) + thrust * Math.sin(alpha) - this.ac.mass * G0,
+        throttle: maxThrust > 0 ? thrust / maxThrust : 0,
+      };
+    };
+    let low = this.ac.alphaStallNeg;
+    let high = this.ac.alphaStall - D2R;
+    for (let i = 0; i < 40; i++) {
+      const middle = (low + high) / 2;
+      if (evaluateTrim(middle).balance > 0) high = middle;
+      else low = middle;
+    }
+    const trimAlpha = (low + high) / 2;
+    this.setAttitude(heading, trimAlpha, 0);
+    this.vel = [Math.sin(heading) * speed, Math.cos(heading) * speed, 0];
     this.rates = { p: 0, q: 0, r: 0 }; 
-    this.throttle = 0.6; this.flaps = 0; this.trim = 0;
+    this.throttle = evaluateTrim(trimAlpha).throttle;
+    this.trim = clamp(
+      (this.ac.Kalpha * (trimAlpha - this.ac.alphaTrim)) / this.ac.Kelev,
+      -0.5,
+      0.5
+    );
     this.onGround = false; this.crashed = false; this.crashReason = "";
+  }
+
+  setAircraft(ac) {
+    this.ac = ac;
+    this.flaps = clamp(this.flaps, 0, ac.flaps.length - 1);
+    const vF = v3.dot(this.vel, this.F);
+    const vU = v3.dot(this.vel, this.U);
+    const alpha = Math.atan2(-vU, Math.max(vF, 1));
+    this.trim = clamp(
+      (ac.Kalpha * (alpha - ac.alphaTrim)) / ac.Kelev,
+      -0.5,
+      0.5
+    );
   }
 
   setAttitude(psi, theta, phi) {
@@ -63,7 +107,8 @@ export class FlightModel {
       return;
     }
 
-    const rho = isaDensity(this.alt), sigma = rho / RHO0;
+    const atmosphere = isaConditions(this.alt);
+    const rho = atmosphere.density, sigma = rho / RHO0;
 
     const { F, R, U } = this;
     const V = v3.len(this.vel);
@@ -147,11 +192,15 @@ export class FlightModel {
 
     const fl = ac.flaps[this.flaps];
     const CLmaxCfg = ac.CL0 + fl.dCL + ac.CLalpha * ac.alphaStall;
+    const ias = calibratedAirspeed(V, atmosphere);
+    const stallIas = Math.sqrt((2 * W) / (RHO0 * S * CLmaxCfg));
+    const airborne = !this.onGround && !this.crashed;
     this.telemetry = {
-      V, ias: V * Math.sqrt(sigma), rho, sigma, qbar, alpha, beta, CL, CD,
+      V, ias, rho, sigma, qbar, alpha, beta, CL, CD,
       L: Lmag, D: Dmag, T: Tmag, W, nz: Lmag / W,
-      stalled: over > 0, stallWarn: alpha > ac.alphaStall - 2 * D2R && V > 5,
-      stallIas: Math.sqrt((2 * W) / (RHO0 * S * CLmaxCfg)),
+      stalled: airborne && over > 0,
+      stallWarn: airborne && V > 5 && (alpha > ac.alphaStall - 2 * D2R || ias < stallIas * 1.1),
+      stallIas,
       vs: this.vel[2], agl: this.alt - ac.gearHeight - groundH,
       onGround: this.onGround, crashed: this.crashed, crashReason: this.crashReason,
       vecs: { lift: Lvec, drag: Dvec, thrust: Tvec, weight: Wvec, vel: this.vel },

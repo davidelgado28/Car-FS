@@ -4,13 +4,9 @@
 
 The concept is simple and straightforward: the project imports a JavaScript package featuring a 3D model of the entire Earth and renders the environment smoothly at a consistent **60 FPS**. Hosted on Vercel, it lets you take off right away from any modern web browser without any hassle.
 
-## How the Project is Organized
+## Project structure
 
-The architecture of **Car-FS** was designed to be clean and easy to navigate. The root directory is named **geofs-edu**, a nod to its educational purpose, and starts with **index.html**, which serves as the entry point for the application. From there, everything is organized into three main folders:
-
-* **assets:** This is where the 3D aircraft models live. See **assets/README.md** for their provenance status and additional model options with verified licensing.
-* **css:** **style.css** preserves the simulator's existing layout, and **yorha.min.css** is the supplied visual stylesheet.
-* **js:** The true brain behind the simulator. This folder houses all the math calculations, camera viewpoints, 3D globe integration, and atmospheric physics, such as how an aircraft naturally gains speed when pitching its nose downward.
+The root `index.html` starts the simulator. Aircraft models and generated flight sounds live in `assets/`, the interface is styled in `css/style.css`, and simulation modules live in `js/`. Aircraft profiles, terrain sampling, camera behavior, and audio are kept in focused modules.
 
 ## Technologies Used
 * HTML5
@@ -23,3 +19,5 @@ The architecture of **Car-FS** was designed to be clean and easy to navigate. Th
 Press **M** to show or hide the live flight map beside the 3D simulator; on narrow screens, the simulator and map are stacked. The aircraft marker follows the current position and heading.
 
 Press **Y** or use the on-screen controls to engage the autopilot in flight. It captures the current heading, altitude, and indicated airspeed; adjust the selected heading in 10° steps and altitude in 500 ft steps. Manual flight-control or throttle input disengages it automatically.
+
+Choose an aircraft to load its visual model and flight profile. The time slider changes the simulated UTC time and solar lighting. Select **Ativar áudio** to enable the locally generated engine, wind, and stall-warning sounds; browsers require this user action before playing audio. If terrain cannot be loaded, the simulator switches to an ellipsoid surface and reports the fallback.
