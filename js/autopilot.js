@@ -31,9 +31,8 @@ export class Autopilot {
       ? telemetry.heading
       : (attitude.yaw / D2R + 360) % 360;
     this.targetAltitude = model.alt;
-    this.targetIas = Number.isFinite(telemetry.ias)
-      ? telemetry.ias
-      : (telemetry.V || 0);
+    const currentIas = Number.isFinite(telemetry.ias) ? telemetry.ias : (telemetry.V || 0);
+    this.targetIas = Math.max(currentIas, (telemetry.stallIas || 0) * 1.3);
     this.engaged = true;
     return true;
   }

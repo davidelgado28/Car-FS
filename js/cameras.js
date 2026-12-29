@@ -24,6 +24,7 @@ export class CameraController {
     this.look = { yaw: 0, pitch: 0 };  
     this.zoom = 1;                     
     this.cockpitFov = cfg.fovCockpit;
+    this.chaseFov = cfg.fovChase;
     this.dist = cfg.chaseBack; 
     this.camPos = null;     
     this.tgtPos = null;        
@@ -55,7 +56,7 @@ export class CameraController {
   get label() { return this.labels[this.mode]; }
 
 
-  update(dt, position, rot, hdgRad, model) {
+  update(dt, position, rot, hdgRad, model, ias = 0) {
     const Cs = Cesium;
     dt = Math.max(dt, 0);
     const now = performance.now() / 1000;
@@ -120,7 +121,7 @@ export class CameraController {
     }
 
     this.camera.setView({ destination: dest, orientation: { direction: dir, up } });
-    this._applyFov();
+    this._applyFov(dt, ias);
   }
 
   _look(dest, target, rot) {
@@ -157,8 +158,17 @@ export class CameraController {
     );
   }
 
-  _applyFov() {
-    const f = this.mode === "cockpit" ? this.cockpitFov : this.cfg.fovChase;
+  _applyFov(dt, ias) {
+    if (this.mode === "chase") {
+      const speedFraction = clamp(((Number.isFinite(ias) ? ias : 0) - 60) / 180, 0, 1);
+      const target = this.cfg.fovChase + speedFraction * (this.cfg.chaseSpeedFov || 0);
+      this.chaseFov += (target - this.chaseFov) * mixK(dt, 2);
+    } else {
+      this.chaseFov = this.cfg.fovChase;
+    }
+    const f = this.mode === "cockpit"
+      ? this.cockpitFov
+      : this.mode === "chase" ? this.chaseFov : this.cfg.fovChase;
     const fr = this.camera.frustum;
     if (f !== this._fov && fr && typeof fr.fov === "number") {
       fr.fov = Cesium.Math.toRadians(f);

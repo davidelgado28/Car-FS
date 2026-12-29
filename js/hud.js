@@ -49,16 +49,7 @@ export class HUD {
     else if (t.stalled || t.stallWarn) { 
       msg = t.stalled ? "STALL!" : "ALERTA DE STALL"; 
       cls = "stall"; 
-
-      if (!this.cache["stall-alarm-active"]) {
-        this.cache["stall-alarm-active"] = true;
-        fetch("alarmes/stall.mp3").catch(err => console.error(err));
-      }
     } 
-
-    if (!t.stalled && !t.stallWarn) {
-      this.cache["stall-alarm-active"] = false;
-    }
 
     if (w.textContent !== msg) { 
       w.textContent = msg; 
