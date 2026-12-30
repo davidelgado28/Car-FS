@@ -10,10 +10,24 @@
 </head>
 <body>
   <div id="cesiumContainer"></div>
+  <section id="flight-setup" role="dialog" aria-modal="true" aria-labelledby="flight-setup-title">
+    <div class="setup-card">
+      <span class="setup-eyebrow">CAR-FS · SIMULADOR DE VOO</span>
+      <h1 id="flight-setup-title">Onde vamos voar?</h1>
+      <p>Escolha um aeroporto de partida. O globo e o terreno serão carregados depois da confirmação.</p>
+      <label for="departure-airport">Aeroporto de partida</label>
+      <select id="departure-airport"></select>
+      <button id="start-flight" type="button">Iniciar voo</button>
+    </div>
+  </section>
   <div id="map-panel" aria-label="Mapa de voo">
     <div id="mapContainer"></div>
-    <div id="map-aircraft" aria-hidden="true">
-      <svg viewBox="0 0 24 24" focusable="false"><path d="M12 1 15 17 12 14 9 17Z" /></svg>
+    <div id="map-controls">
+      <label for="map-airport-select">Destino (aeroporto)</label>
+      <select id="map-airport-select"></select>
+      <button id="map-go-airport" type="button">Voar para</button>
+      <button id="map-follow-aircraft" type="button" aria-pressed="true">Acompanhar avião</button>
+      <output id="map-location-status" aria-live="polite">Clique num aeroporto no mapa ou escolha na lista.</output>
     </div>
     <div id="map-label">MAPA · M</div>
     <a id="map-attribution" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>
@@ -61,6 +75,17 @@
       <input id="time-of-day" type="range" min="0" max="23.75" step="0.25" value="15" />
       <output id="time-of-day-label" for="time-of-day">15:00</output>
     </div>
+    <details id="wind-control">
+      <summary>Vento e turbulência</summary>
+      <label for="wind-speed">Vento <output id="wind-speed-label">12 kt</output></label>
+      <input id="wind-speed" type="range" min="0" max="100" step="1" value="12" />
+      <label for="wind-direction">Direção do vento <output id="wind-direction-label">270°</output></label>
+      <input id="wind-direction" type="range" min="0" max="359" step="1" value="270" />
+      <label for="turbulence">Turbulência <output id="turbulence-label">12%</output></label>
+      <input id="turbulence" type="range" min="0" max="100" step="1" value="12" />
+      <output id="crosswind-readout" aria-live="off">Componente lateral: 0 kt</output>
+    </details>
+    <output id="current-airport" aria-live="polite">Aeroporto-base: —</output>
     <button id="audio-toggle" type="button" aria-pressed="false">Ativar áudio</button>
     <span id="audio-status" role="status" aria-live="polite">Áudio desligado</span>
     <div id="autopilot-controls">

@@ -2,7 +2,7 @@ import { CONFIG } from "./config.js";
 import { clamp } from "./math.js";
 import { createViewer, AircraftVisual, computePose } from "./cesiumSetup.js";
 import { FlightModel } from "./flightModel.js";
-import { getAircraftProfile, getAircraftStart } from "./aircraftProfiles.js";
+import { getAircraftProfile } from "./aircraftProfiles.js";
 import { GroundSampler } from "./groundSampler.js";
 import { FlightAudio } from "./flightAudio.js";
 import { InputManager } from "./input.js";
@@ -10,10 +10,39 @@ import { CameraController } from "./cameras.js";
 import { HUD } from "./hud.js";
 import { Autopilot } from "./autopilot.js";
 import { FlightMap } from "./map.js";
+import { AIRPORTS, DEFAULT_AIRPORT, getAirport, getAirportStart } from "./airports.js";
+import { WindField } from "./windField.js";
+import { WeatherEffects } from "./weatherEffects.js";
 
 (async function boot() {
   const loading = document.getElementById("loading");
   const loadingStatus = document.getElementById("loading-status");
+  const setup = document.getElementById("flight-setup");
+  const departureSelect = document.getElementById("departure-airport");
+  const mapAirportSelect = document.getElementById("map-airport-select");
+  const airportOption = (airport) => {
+    const option = document.createElement("option");
+    option.value = airport.icao;
+    option.textContent = `${airport.icao} · ${airport.name} — ${airport.city}`;
+    return option;
+  };
+  for (const airport of AIRPORTS) {
+    departureSelect.append(airportOption(airport));
+    mapAirportSelect.append(airportOption(airport));
+  }
+  departureSelect.value = DEFAULT_AIRPORT;
+  mapAirportSelect.value = DEFAULT_AIRPORT;
+  const departure = await new Promise((resolve) => {
+    document.getElementById("start-flight").addEventListener("click", () => {
+      const airport = getAirport(departureSelect.value);
+      if (airport) resolve(airport);
+    }, { once: true });
+  });
+  setup.classList.add("done");
+  document.body.classList.add("flight-started");
+  loading.classList.add("active");
+  loadingStatus.textContent = "Preparando o voo…";
+
   const banner = document.getElementById("banner");
   const warnings = new Map();
   const renderWarnings = () => {
@@ -28,6 +57,7 @@ import { FlightMap } from "./map.js";
       loading.setAttribute("aria-busy", "false");
     }
   };
+  let currentAirport = departure;
   const { viewer, terrainOk, hasToken } = await createViewer({
     onTerrainStatus: ({ message, done, degraded = false }) => {
       loadingStatus.textContent = message;
@@ -48,7 +78,7 @@ import { FlightMap } from "./map.js";
   const visual = new AircraftVisual(viewer.scene);
   const planeSelect = document.getElementById("plane-select");
   const model = new FlightModel(getAircraftProfile(planeSelect.value));
-  model.reset(getAircraftStart(planeSelect.value, CONFIG.start));
+  model.reset(getAirportStart(currentAirport, planeSelect.value, CONFIG.start.speed));
   const initialModelLoaded = await visual.load(planeSelect.value);
   aircraftReady = true;
   if (!initialModelLoaded) {
@@ -61,9 +91,20 @@ import { FlightMap } from "./map.js";
   const cams = new CameraController(viewer, visual, CONFIG.camera);
   const hud = new HUD();
   const autopilot = new Autopilot();
-  const flightMap = new FlightMap("mapContainer", document.getElementById("map-aircraft"));
+  const locationStatus = document.getElementById("map-location-status");
+  const currentAirportLabel = document.getElementById("current-airport");
+  const flightMap = new FlightMap("mapContainer", (airport) => {
+    mapAirportSelect.value = airport.icao;
+    locationStatus.value = `Destino selecionado: ${airport.icao} · ${airport.name}.`;
+  });
   const flightAudio = new FlightAudio();
+  const windField = new WindField();
+  const weatherEffects = new WeatherEffects(viewer.scene);
   const ui = { paused: false, mapVisible: false };
+  const setCurrentAirportLabel = () => {
+    currentAirportLabel.value = `Aeroporto-base: ${currentAirport.icao} · ${currentAirport.city}`;
+  };
+  setCurrentAirportLabel();
   const setMapVisible = (visible) => {
     ui.mapVisible = visible;
     document.body.classList.toggle("map-open", visible);
@@ -76,6 +117,27 @@ import { FlightMap } from "./map.js";
       });
     }
   };
+  const windSpeed = document.getElementById("wind-speed");
+  const windDirection = document.getElementById("wind-direction");
+  const turbulenceControl = document.getElementById("turbulence");
+  const crosswindReadout = document.getElementById("crosswind-readout");
+  const windSpeedLabel = document.getElementById("wind-speed-label");
+  const windDirectionLabel = document.getElementById("wind-direction-label");
+  const turbulenceLabel = document.getElementById("turbulence-label");
+  const windSettings = () => ({
+    speed: Number(windSpeed.value),
+    direction: Number(windDirection.value),
+    turbulence: Number(turbulenceControl.value) / 100,
+  });
+  const updateWeatherLabels = () => {
+    windSpeedLabel.value = `${windSpeed.value} kt`;
+    windDirectionLabel.value = `${windDirection.value}°`;
+    turbulenceLabel.value = `${turbulenceControl.value}%`;
+  };
+  for (const control of [windSpeed, windDirection, turbulenceControl]) {
+    control.addEventListener("input", updateWeatherLabels);
+  }
+  updateWeatherLabels();
 
   let aircraftChangeSequence = 0;
   planeSelect.onchange = async (e) => {
@@ -155,7 +217,7 @@ import { FlightMap } from "./map.js";
     cam2: () => cams.setMode(1),
     cam3: () => cams.setMode(2),
     cam4: () => cams.setMode(3),
-    reset: () => { autopilot.disengage(); model.reset(getAircraftStart(planeSelect.value, CONFIG.start)); cams.snap(); refreshAutopilot(); },
+    reset: () => { autopilot.disengage(); model.reset(getAirportStart(currentAirport, planeSelect.value, CONFIG.start.speed)); cams.snap(); refreshAutopilot(); },
     pause: () => (ui.paused = !ui.paused),
     flapsDown: () => (model.flaps = clamp(model.flaps + 1, 0, model.ac.flaps.length - 1)),
     flapsUp: () => (model.flaps = clamp(model.flaps - 1, 0, model.ac.flaps.length - 1)),
@@ -166,33 +228,67 @@ import { FlightMap } from "./map.js";
   }, CONFIG.invertPitchKeys);
 
   const globe = viewer.scene.globe;
-  const groundSampler = new GroundSampler(globe);
+  const groundSampler = new GroundSampler(globe, departure.elevation);
   let groundH = 0, slope = 0;
   function sampleGround() {
     const sample = groundSampler.sample(model.lon, model.lat, model.telemetry.heading || 0);
     groundH = sample.height;
     slope = sample.slope;
   }
+  document.getElementById("map-go-airport").addEventListener("click", () => {
+    const airport = getAirport(mapAirportSelect.value);
+    if (!airport) return;
+    autopilot.disengage();
+    currentAirport = airport;
+    groundSampler.fallbackHeight = airport.elevation;
+    groundSampler.lastValid = null;
+    model.reset(getAirportStart(airport, planeSelect.value, CONFIG.start.speed));
+    sampleGround();
+    cams.snap();
+    flightMap.setFollowing(true);
+    document.getElementById("map-follow-aircraft").setAttribute("aria-pressed", "true");
+    locationStatus.value = `Localização alterada para ${airport.icao} · ${airport.name}.`;
+    setCurrentAirportLabel();
+    refreshAutopilot();
+  });
+  mapAirportSelect.addEventListener("change", () => {
+    const airport = getAirport(mapAirportSelect.value);
+    if (airport) locationStatus.value = `Destino selecionado: ${airport.icao} · ${airport.name}.`;
+  });
+  document.getElementById("map-follow-aircraft").addEventListener("click", (event) => {
+    const following = event.currentTarget.getAttribute("aria-pressed") !== "true";
+    flightMap.setFollowing(following);
+    event.currentTarget.setAttribute("aria-pressed", String(following));
+    event.currentTarget.textContent = following ? "Acompanhar avião" : "Acompanhamento desligado";
+  });
 
   let last = performance.now();
+  let wind = [0, 0, 0];
   viewer.scene.preRender.addEventListener(() => {
     const now = performance.now();
     const dt = Math.min((now - last) / 1000, 0.1); last = now;
     let ctrl = input.update(dt);
 
     if (!ui.paused) {
+      wind = windField.update(dt, windSettings());
       if (autopilot.engaged && ctrl.manualOverride) autopilot.disengage();
       const autopilotControls = autopilot.update(model);
       if (autopilotControls) ctrl = { ...ctrl, ...autopilotControls };
       model.throttle = clamp(model.throttle + ctrl.throttleAxis * 0.35 * dt, 0, 1);
       sampleGround();
-      for (let rem = dt; rem > 1e-6; ) { const h = Math.min(rem, 1 / 120); model.step(h, ctrl, groundH, slope); rem -= h; }
+      for (let rem = dt; rem > 1e-6; ) { const h = Math.min(rem, 1 / 120); model.step(h, ctrl, groundH, slope, wind); rem -= h; }
     }
     const { position, rot } = computePose(model);
     visual.setPose(position, rot);
     
     const hdgRad = ((model.telemetry.heading || 0) * Math.PI) / 180;
     cams.update(ui.paused ? 0 : dt, position, rot, hdgRad, model, model.telemetry.ias);
+    weatherEffects.update(
+      ui.paused ? 0 : dt,
+      windSettings().turbulence,
+      (model.telemetry.crosswind || 0) * 1.943844
+    );
+    crosswindReadout.value = `Componente lateral: ${Math.round((model.telemetry.crosswind || 0) * 1.943844)} kt`;
     flightAudio.update(model, ui.paused);
     
     hud.update(model.telemetry, model, ui, cams.label);

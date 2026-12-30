@@ -44,6 +44,7 @@ export async function createViewer({ onTerrainStatus = () => {} } = {}) {
   const scene = viewer.scene;
   scene.globe.depthTestAgainstTerrain = true;
   scene.globe.enableLighting = true;
+  scene.globe.showWaterEffect = true;
   scene.globe.showGroundAtmosphere = true;
   scene.skyAtmosphere.show = true;
   scene.fog.enabled = true;
