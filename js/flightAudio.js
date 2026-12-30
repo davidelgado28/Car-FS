@@ -5,12 +5,14 @@ const SOURCES = {
   wind: new URL("../assets/audio/wind.wav", import.meta.url),
   stall: new URL("../assets/audio/stall.wav", import.meta.url),
 };
+const SONIC_BOOM_SOURCE = new URL("../assets/audio/sonic-boom.wav", import.meta.url);
 
 export class FlightAudio {
   constructor() {
     this.context = null;
     this.active = false;
     this.nodes = null;
+    this.sonicBoomBuffer = null;
   }
 
   async toggle() {
@@ -69,15 +71,34 @@ export class FlightAudio {
     await this.context.close();
     this.context = null;
     this.nodes = null;
+    this.sonicBoomBuffer = null;
+  }
+
+  triggerSonicBoom() {
+    if (!this.active || !this.context || !this.sonicBoomBuffer) return false;
+    const source = this.context.createBufferSource();
+    const gain = this.context.createGain();
+    source.buffer = this.sonicBoomBuffer;
+    gain.gain.value = 0.9;
+    source.connect(gain);
+    gain.connect(this.context.destination);
+    source.addEventListener("ended", () => {
+      source.disconnect();
+      gain.disconnect();
+    }, { once: true });
+    source.start();
+    return true;
   }
 
   async _createNodes() {
-    const buffers = await Promise.all(Object.entries(SOURCES).map(async ([name, url]) => {
+    const buffers = await Promise.all([...Object.entries(SOURCES), ["sonicBoom", SONIC_BOOM_SOURCE]].map(async ([name, url]) => {
       const response = await fetch(url);
       if (!response.ok) throw new Error(`Não foi possível carregar o áudio ${name}: HTTP ${response.status}`);
       return [name, await this.context.decodeAudioData(await response.arrayBuffer())];
     }));
-    return Object.fromEntries(buffers.map(([name, buffer]) => {
+    const boom = buffers.find(([name]) => name === "sonicBoom");
+    this.sonicBoomBuffer = boom[1];
+    return Object.fromEntries(buffers.filter(([name]) => name !== "sonicBoom").map(([name, buffer]) => {
       const source = this.context.createBufferSource();
       const gain = this.context.createGain();
       source.buffer = buffer;

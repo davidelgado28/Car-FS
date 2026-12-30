@@ -243,7 +243,7 @@ test("late model loads keep the instance cache bounded", async () => {
 });
 
 test("generated flight audio files are valid PCM WAV assets with audible samples", () => {
-  for (const name of ["engine.wav", "wind.wav", "stall.wav"]) {
+  for (const name of ["engine.wav", "wind.wav", "stall.wav", "sonic-boom.wav"]) {
     const wav = readFileSync(new URL(`../assets/audio/${name}`, import.meta.url));
     assert.equal(wav.toString("ascii", 0, 4), "RIFF");
     assert.equal(wav.toString("ascii", 8, 12), "WAVE");

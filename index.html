@@ -44,6 +44,36 @@
   <div id="banner"></div>
   <div id="warn"></div>
   <div id="cammode"></div>
+  <section id="touch-controls" aria-label="Controles de voo por toque">
+    <div class="touch-action-row">
+      <button type="button" data-action="camera" aria-label="Alternar câmera" title="Câmera">CAM</button>
+      <button type="button" data-action="map" aria-label="Abrir ou fechar mapa" title="Mapa">MAP</button>
+      <button type="button" data-action="autopilot" aria-label="Alternar piloto automático" title="Piloto automático">AP</button>
+      <button type="button" data-action="pause" aria-label="Pausar ou retomar" title="Pausa">Ⅱ</button>
+      <button type="button" data-action="reset" aria-label="Reiniciar voo" title="Reiniciar">↺</button>
+      <button type="button" data-action="audio" aria-label="Ativar ou desativar áudio" title="Áudio">♪</button>
+    </div>
+    <div class="touch-flight-controls">
+      <div id="touch-joystick" role="application" aria-label="Manche: arraste para controlar arfagem e rolagem">
+        <div id="touch-joystick-knob"></div>
+      </div>
+      <div class="touch-control-stack">
+        <label for="touch-throttle">POTÊNCIA</label>
+        <input id="touch-throttle" type="range" min="0" max="100" value="65" aria-label="Potência do motor" />
+        <div class="touch-button-row">
+          <button type="button" data-rudder="-1" aria-label="Leme à esquerda">◀ LE</button>
+          <button type="button" data-rudder="1" aria-label="Leme à direita">RI ▶</button>
+          <button type="button" data-action="brake" aria-label="Alternar freio" aria-pressed="false">FREIO</button>
+        </div>
+        <div class="touch-button-row">
+          <button type="button" data-action="flapsDown" aria-label="Aumentar flaps">FLAP +</button>
+          <button type="button" data-action="flapsUp" aria-label="Reduzir flaps">FLAP −</button>
+          <button type="button" data-action="trimDown" aria-label="Compensador nariz para baixo">TRIM −</button>
+          <button type="button" data-action="trimUp" aria-label="Compensador nariz para cima">TRIM +</button>
+        </div>
+      </div>
+    </div>
+  </section>
   <div id="help">
     <b>Controles</b> <small>(H oculta)</small><br />
     ↑/↓ profundor (↓ = puxa, nariz sobe) · ←/→ ailerons<br />
