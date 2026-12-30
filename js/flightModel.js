@@ -198,6 +198,9 @@ export class FlightModel {
     const airborne = !this.onGround && !this.crashed;
     this.telemetry = {
       V, ias, rho, sigma, qbar, alpha, beta, CL, CD,
+      temperature: atmosphere.temperature,
+      speedOfSound: atmosphere.speedOfSound,
+      mach: V / atmosphere.speedOfSound,
       L: Lmag, D: Dmag, T: Tmag, W, nz: Lmag / W,
       groundSpeed: v3.len(this.vel), crosswind: v3.dot(wind, R),
       stalled: airborne && over > 0,

@@ -13,6 +13,8 @@ import { FlightMap } from "./map.js";
 import { AIRPORTS, DEFAULT_AIRPORT, getAirport, getAirportStart } from "./airports.js";
 import { WindField } from "./windField.js";
 import { WeatherEffects } from "./weatherEffects.js";
+import { FlightEffects } from "./flightEffects.js";
+import { MobileControls } from "./mobileControls.js";
 
 (async function boot() {
   const loading = document.getElementById("loading");
@@ -58,7 +60,7 @@ import { WeatherEffects } from "./weatherEffects.js";
     }
   };
   let currentAirport = departure;
-  const { viewer, terrainOk, hasToken } = await createViewer({
+  const { viewer, terrainOk, hasToken, cityLightsLayer } = await createViewer({
     onTerrainStatus: ({ message, done, degraded = false }) => {
       loadingStatus.textContent = message;
       if (degraded) {
@@ -100,6 +102,8 @@ import { WeatherEffects } from "./weatherEffects.js";
   const flightAudio = new FlightAudio();
   const windField = new WindField();
   const weatherEffects = new WeatherEffects(viewer.scene);
+  const flightEffects = new FlightEffects(viewer, cityLightsLayer);
+  flightEffects.onSonicBoom = () => flightAudio.triggerSonicBoom();
   const ui = { paused: false, mapVisible: false };
   const setCurrentAirportLabel = () => {
     currentAirportLabel.value = `Aeroporto-base: ${currentAirport.icao} · ${currentAirport.city}`;
@@ -210,7 +214,7 @@ import { WeatherEffects } from "./weatherEffects.js";
     refreshAutopilot();
   });
 
-  const input = new InputManager({
+  const inputHandlers = {
     camera: () => cams.toggle(),
     map: () => setMapVisible(!ui.mapVisible),
     cam1: () => cams.setMode(0),
@@ -225,7 +229,24 @@ import { WeatherEffects } from "./weatherEffects.js";
     trimDown: () => (model.trim = clamp(model.trim - 0.02, -0.5, 0.5)),
     help: () => hud.toggleHelp(),
     autopilot: toggleAutopilot,
-  }, CONFIG.invertPitchKeys);
+  };
+  const input = new InputManager(inputHandlers, CONFIG.invertPitchKeys);
+  const mobileControls = new MobileControls(document.getElementById("touch-controls"), {
+    handlers: {
+      ...inputHandlers,
+      audio: () => audioToggle.click(),
+    },
+    setThrottle: (value) => {
+      model.throttle = value;
+      if (autopilot.engaged) autopilot.disengage();
+      refreshAutopilot();
+    },
+    onManualInput: () => {
+      if (autopilot.engaged) autopilot.disengage();
+      refreshAutopilot();
+    },
+  });
+  input.setTouchControls(mobileControls);
 
   const globe = viewer.scene.globe;
   const groundSampler = new GroundSampler(globe, departure.elevation);
@@ -287,6 +308,12 @@ import { WeatherEffects } from "./weatherEffects.js";
       ui.paused ? 0 : dt,
       windSettings().turbulence,
       (model.telemetry.crosswind || 0) * 1.943844
+    );
+    flightEffects.update(
+      ui.paused ? 0 : dt,
+      model,
+      Cesium.JulianDate.toDate(viewer.clock.currentTime),
+      model.telemetry.mach || 0
     );
     crosswindReadout.value = `Componente lateral: ${Math.round((model.telemetry.crosswind || 0) * 1.943844)} kt`;
     flightAudio.update(model, ui.paused);

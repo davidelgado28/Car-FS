@@ -18,21 +18,22 @@ body.map-open #hud { left:0; width:50vw; max-width:50vw; transform:none; justify
 #hud .inst { flex:0 0 auto; }
 .cesium-viewer-bottom { display:none; } 
 
-#flight-setup { position:fixed; inset:0; z-index:100; display:flex; align-items:center; justify-content:center; padding:20px; background:radial-gradient(ellipse at 50% 20%, #174264, #04101c 70%); }
+#flight-setup { position:fixed; inset:0; z-index:100; display:flex; align-items:center; justify-content:center; padding:20px; background:#fff; color:#102a43; }
 #flight-setup.done { display:none; }
 body:not(.flight-started) #help,
 body:not(.flight-started) #aircraft-selector,
 body:not(.flight-started) #hud,
 body:not(.flight-started) #warn,
-body:not(.flight-started) #cammode { display:none; }
-.setup-card { width:min(460px, 100%); padding:28px; border:1px solid rgba(120,200,255,.4); border-radius:12px; background:rgba(8,16,28,.9); box-shadow:0 20px 60px rgba(0,0,0,.45); }
-.setup-eyebrow { color:var(--accent); font-size:11px; letter-spacing:1.5px; }
+body:not(.flight-started) #cammode,
+body:not(.flight-started) #touch-controls { display:none; }
+.setup-card { width:min(460px, 100%); padding:28px; border:1px solid #d5dee7; border-radius:12px; background:#fff; box-shadow:0 12px 36px rgba(16,42,67,.12); }
+.setup-eyebrow { color:#237a46; font-size:11px; letter-spacing:1.5px; }
 .setup-card h1 { margin:12px 0; font-size:28px; }
-.setup-card p { margin:0 0 20px; color:#b9cbd8; font-size:14px; line-height:1.5; }
+.setup-card p { margin:0 0 20px; color:#506579; font-size:14px; line-height:1.5; }
 .setup-card label { display:block; margin-bottom:6px; font-size:13px; }
-.setup-card select, .setup-card button { width:100%; padding:11px; border:1px solid var(--line); border-radius:5px; font:inherit; }
-.setup-card select { color:var(--fg); background:#12263a; }
-.setup-card button { margin-top:14px; color:#06130c; background:var(--accent); border:0; font-weight:bold; cursor:pointer; }
+.setup-card select, .setup-card button { width:100%; padding:11px; border:1px solid #b8c5d1; border-radius:5px; font:inherit; }
+.setup-card select { color:#102a43; background:#fff; }
+.setup-card button { margin-top:14px; color:#fff; background:#176b3a; border:0; font-weight:bold; cursor:pointer; }
 #loading { position:fixed; inset:0; display:none; align-items:center; justify-content:center; background:#fff; color:#102a43; font-size:18px; z-index:50; transition:opacity .6s; }
 #loading.active { display:flex; }
 #loading.done { opacity:0; pointer-events:none; }
@@ -64,6 +65,7 @@ body:not(.flight-started) #cammode { display:none; }
 #audio-status { margin-left:6px; font-size:10px; opacity:.8; }
 
 #hud { position:fixed; bottom:12px; left:50%; transform:translateX(-50%); display:flex; gap:8px; z-index:10; }
+#touch-controls { display:none; }
 .inst { background:var(--bg); border:1px solid var(--line); border-radius:10px; padding:8px 12px; min-width:104px; text-align:center; backdrop-filter: blur(4px); }
 .inst label { display:block; font-size:10px; opacity:.7; letter-spacing:1px; }
 .inst b { display:block; font-size:26px; color:var(--accent); font-variant-numeric: tabular-nums; }
@@ -95,5 +97,26 @@ body:not(.flight-started) #cammode { display:none; }
   #hud { left:8px; right:8px; transform:none; flex-wrap:wrap; justify-content:center; gap:4px; }
   .inst { min-width:78px; padding:6px 8px; }
   .inst b { font-size:20px; }
-  #aircraft-selector { max-width:calc(100vw - 20px); }
+  #aircraft-selector { top:6px; right:6px; width:min(220px, calc(100vw - 12px)); max-height:36vh; overflow:auto; padding:6px 8px; }
+}
+
+@media (pointer: coarse), (max-width: 700px) {
+  #touch-controls { display:block; position:fixed; inset:auto 8px 8px; z-index:15; pointer-events:none; }
+  #touch-controls button, #touch-joystick { pointer-events:auto; touch-action:none; }
+  .touch-action-row { position:absolute; right:0; bottom:140px; display:flex; flex-wrap:wrap; justify-content:flex-end; gap:5px; max-width:70vw; }
+  .touch-action-row button, .touch-button-row button { min-width:42px; min-height:42px; padding:6px; border:1px solid rgba(120,200,255,.65); border-radius:8px; color:#fff; background:rgba(8,16,28,.84); font:700 12px Arial,sans-serif; }
+  .touch-action-row button { min-width:42px; }
+  .touch-flight-controls { display:flex; align-items:flex-end; justify-content:space-between; gap:10px; }
+  #touch-joystick { position:relative; flex:0 0 116px; width:116px; height:116px; border:2px solid rgba(220,240,255,.8); border-radius:50%; background:rgba(8,16,28,.45); }
+  #touch-joystick-knob { position:absolute; left:50%; top:50%; width:48px; height:48px; border:2px solid #fff; border-radius:50%; background:rgba(92,255,138,.62); transform:translate(-50%, -50%); }
+  .touch-control-stack { width:min(54vw, 330px); padding:8px; border:1px solid rgba(120,200,255,.5); border-radius:10px; background:rgba(8,16,28,.78); pointer-events:auto; }
+  .touch-control-stack label { display:block; margin-bottom:3px; font-size:10px; letter-spacing:1px; }
+  #touch-throttle { width:100%; min-height:28px; accent-color:var(--accent); touch-action:pan-x; }
+  .touch-button-row { display:flex; justify-content:space-between; gap:4px; margin-top:5px; }
+  .touch-button-row button { flex:1; min-width:0; min-height:36px; font-size:10px; }
+  .touch-button-row button.active, .touch-button-row button[aria-pressed="true"] { color:#06130c; background:var(--accent); }
+  #hud { bottom:140px; left:4px; right:4px; flex-wrap:nowrap; justify-content:flex-start; overflow-x:auto; }
+  #hud .inst { min-width:72px; padding:4px 6px; }
+  #hud .inst b { font-size:17px; }
+  #help { display:none; }
 }

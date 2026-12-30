@@ -5,6 +5,7 @@ const MANUAL_KEYS = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "KeyQ", 
 export class InputManager {
   constructor(handlers, invertPitch = true) {
     this.h = handlers; this.invert = invertPitch;
+    this.touchControls = null;
     this.keys = new Set();
     this.v = { pitch: 0, roll: 0, yaw: 0 };
     const block = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Space"];
@@ -23,6 +24,10 @@ export class InputManager {
     addEventListener("blur", () => this.keys.clear());
   }
 
+  setTouchControls(touchControls) {
+    this.touchControls = touchControls;
+  }
+
   _axis(neg, pos) { return (this.keys.has(pos) ? 1 : 0) - (this.keys.has(neg) ? 1 : 0); }
   _ramp(cur, target, dt, up) {
     const rate = target === 0 ? 4 : up;
@@ -37,6 +42,14 @@ export class InputManager {
     const brake = this.keys.has("KeyB") || this.keys.has("Space");
     const throttleAxis = this._axis("KeyS", "KeyW");
     const manualOverride = MANUAL_KEYS.some((key) => this.keys.has(key));
-    return { ...this.v, brake, throttleAxis, manualOverride };
+    const touch = this.touchControls ? this.touchControls.read() : null;
+    return {
+      pitch: touch && touch.manualOverride ? touch.pitch : this.v.pitch,
+      roll: touch && touch.manualOverride ? touch.roll : this.v.roll,
+      yaw: touch && touch.manualOverride ? touch.yaw : this.v.yaw,
+      brake: brake || Boolean(touch && touch.brake),
+      throttleAxis,
+      manualOverride: manualOverride || Boolean(touch && touch.manualOverride),
+    };
   }
 }

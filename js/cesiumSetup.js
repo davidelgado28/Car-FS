@@ -15,6 +15,25 @@ export async function createViewer({ onTerrainStatus = () => {} } = {}) {
   }
   const viewer = new Cesium.Viewer("cesiumContainer", options);
 
+  const scene = viewer.scene;
+  const cityLightsLayer = viewer.imageryLayers.addImageryProvider(new Cesium.UrlTemplateImageryProvider({
+    url: "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_CityLights_2012/default/GoogleMapsCompatible_Level8/{z}/{y}/{x}.jpg",
+    maximumLevel: 8,
+    credit: new Cesium.Credit("NASA Global Imagery Browse Services"),
+  }));
+  cityLightsLayer.show = false;
+  cityLightsLayer.alpha = 0.82;
+  const buildingsPromise = hasToken && typeof Cesium.createOsmBuildingsAsync === "function"
+    ? Cesium.createOsmBuildingsAsync().then((buildings) => {
+      buildings.shadows = Cesium.ShadowMode.ENABLED;
+      scene.primitives.add(buildings);
+      return true;
+    }).catch((error) => {
+      console.warn("Falha ao carregar edifícios 3D:", error);
+      return false;
+    })
+    : Promise.resolve(false);
+
   let terrainOk = false;
   let terrainProvider = new Cesium.EllipsoidTerrainProvider();
   if (hasToken) {
@@ -41,13 +60,16 @@ export async function createViewer({ onTerrainStatus = () => {} } = {}) {
     onTerrainStatus({ message: "Sem token Cesium ion; usando terreno elipsoidal.", done: true });
   }
 
-  const scene = viewer.scene;
   scene.globe.depthTestAgainstTerrain = true;
   scene.globe.enableLighting = true;
   scene.globe.showWaterEffect = true;
   scene.globe.showGroundAtmosphere = true;
   scene.skyAtmosphere.show = true;
   scene.fog.enabled = true;
+  viewer.shadows = true;
+  scene.shadowMap.enabled = true;
+  scene.shadowMap.softShadows = true;
+  scene.shadowMap.size = window.matchMedia("(pointer: coarse)").matches ? 512 : 2048;
   viewer.clock.currentTime = Cesium.JulianDate.fromIso8601(CONFIG.simTimeUtc);
   viewer.clock.shouldAnimate = false;
 
@@ -91,7 +113,7 @@ export async function createViewer({ onTerrainStatus = () => {} } = {}) {
   
   scene.screenSpaceCameraController.enableInputs = true; 
   viewer.cesiumWidget.screenSpaceEventHandler.removeInputAction(Cesium.ScreenSpaceEventType.LEFT_DOUBLE_CLICK);
-  return { viewer, terrainOk, hasToken };
+  return { viewer, terrainOk, hasToken, cityLightsLayer, buildingsPromise };
 }
 
 export function computePose(model) {
@@ -192,7 +214,11 @@ export class AircraftVisual {
     const task = (async () => {
       let timeoutId;
       const model = await Promise.race([
-        Cesium.Model.fromGltfAsync({ url, scale }),
+        Cesium.Model.fromGltfAsync({
+          url,
+          scale,
+          ...(Cesium.ShadowMode ? { shadows: Cesium.ShadowMode.ENABLED } : {}),
+        }),
         new Promise((_, reject) => {
           timeoutId = setTimeout(() => reject(new Error("Tempo limite ao carregar o modelo")), CONFIG.modelLoadTimeoutMs);
         }),
