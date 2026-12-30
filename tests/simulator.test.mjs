@@ -4,8 +4,10 @@ import { existsSync, readFileSync } from "node:fs";
 import { AircraftVisual } from "../js/cesiumSetup.js";
 import { calibratedAirspeed, isaConditions } from "../js/atmosphere.js";
 import { AIRCRAFT_PROFILE_IDS, getAircraftProfile, getAircraftStart } from "../js/aircraftProfiles.js";
+import { AIRPORTS, DEFAULT_AIRPORT, getAirport, getAirportStart } from "../js/airports.js";
 import { FlightModel } from "../js/flightModel.js";
 import { GroundSampler } from "../js/groundSampler.js";
+import { WindField } from "../js/windField.js";
 
 test("aircraft profiles separate fighters from commercial aircraft", () => {
   const fighter = getAircraftProfile("assets/F16.glb");
@@ -54,6 +56,48 @@ test("aircraft starts at or above its profile-specific safe airspeed", () => {
   assert.ok(fighterStart.speed >= start.speed);
   assert.ok(airlinerStart.speed > start.speed);
   assert.notEqual(fighterStart.speed, airlinerStart.speed);
+});
+
+test("initial and in-flight location changes resolve only to listed airports", () => {
+  const airport = getAirport(DEFAULT_AIRPORT);
+  const start = getAirportStart(airport, "assets/A320.glb");
+
+  assert.equal(AIRPORTS.includes(airport), true);
+  assert.equal(start.lat, airport.lat);
+  assert.equal(start.lon, airport.lon);
+  assert.equal(start.alt, airport.elevation + 1000);
+  assert.equal(getAirport("not-an-airport"), null);
+  assert.throws(() => getAirportStart({ icao: "ZZZZ" }, "assets/A320.glb"), RangeError);
+  const spoofed = getAirportStart({ ...airport, lat: 85, lon: 170 }, "assets/A320.glb");
+  assert.equal(spoofed.lat, airport.lat);
+  assert.equal(spoofed.lon, airport.lon);
+});
+
+test("wind direction and turbulence produce a variable airflow vector", () => {
+  const field = new WindField();
+  const steady = field.update(0.1, { speed: 20, direction: 90, turbulence: 0 });
+  const gusty = field.update(1, { speed: 20, direction: 90, turbulence: 0.7 });
+
+  assert.ok(Math.abs(steady[0] + 20 / 1.943844) < 1e-10);
+  assert.ok(Math.abs(steady[1]) < 1e-10);
+  assert.notDeepEqual(gusty, steady);
+  assert.ok(gusty.every(Number.isFinite));
+});
+
+test("crosswind changes indicated airspeed and drifts the aircraft over ground", () => {
+  const profile = getAircraftProfile("assets/A320.glb");
+  const calm = new FlightModel(profile);
+  const windy = new FlightModel(profile);
+  const start = { lat: 0, lon: 0, alt: 1265, headingDeg: 90, speed: 100 };
+  calm.reset(start);
+  windy.reset(start);
+  const controls = { pitch: 0, roll: 0, yaw: 0, brake: false };
+  calm.step(1 / 120, controls, 0);
+  windy.step(1 / 120, controls, 0, 0, [0, 12, 0]);
+
+  assert.notEqual(calm.telemetry.ias, windy.telemetry.ias);
+  assert.ok(windy.telemetry.crosswind < 0);
+  assert.ok(windy.lat > calm.lat);
 });
 
 test("calibrated airspeed matches true airspeed near sea level and drops with altitude", () => {

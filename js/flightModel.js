@@ -96,7 +96,7 @@ export class FlightModel {
     return { CL, CD, over };
   }
 
-  step(dt, c, groundH, slope = 0) {
+  step(dt, c, groundH, slope = 0, wind = [0, 0, 0]) {
     const ac = this.ac, m = ac.mass, W = m * G0, S = ac.wingArea;
     const floor = groundH + ac.gearHeight;
 
@@ -111,9 +111,10 @@ export class FlightModel {
     const rho = atmosphere.density, sigma = rho / RHO0;
 
     const { F, R, U } = this;
-    const V = v3.len(this.vel);
-    const vhat = V > 0.5 ? v3.scale(this.vel, 1 / V) : F;
-    const vF = v3.dot(this.vel, F), vU = v3.dot(this.vel, U), vR = v3.dot(this.vel, R);
+    const airVelocity = v3.sub(this.vel, wind);
+    const V = v3.len(airVelocity);
+    const vhat = V > 0.5 ? v3.scale(airVelocity, 1 / V) : F;
+    const vF = v3.dot(airVelocity, F), vU = v3.dot(airVelocity, U), vR = v3.dot(airVelocity, R);
     const fwd = Math.max(vF, 1);
     const alpha = V > 1 ? Math.atan2(-vU, fwd) : 0;
     const beta = V > 1 ? Math.atan2(vR, fwd) : 0;
@@ -198,6 +199,7 @@ export class FlightModel {
     this.telemetry = {
       V, ias, rho, sigma, qbar, alpha, beta, CL, CD,
       L: Lmag, D: Dmag, T: Tmag, W, nz: Lmag / W,
+      groundSpeed: v3.len(this.vel), crosswind: v3.dot(wind, R),
       stalled: airborne && over > 0,
       stallWarn: airborne && V > 5 && (alpha > ac.alphaStall - 2 * D2R || ias < stallIas * 1.1),
       stallIas,

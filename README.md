@@ -21,3 +21,7 @@ Press **M** to show or hide the live flight map beside the 3D simulator; on narr
 Press **Y** or use the on-screen controls to engage the autopilot in flight. It captures the current heading, altitude, and indicated airspeed; adjust the selected heading in 10° steps and altitude in 500 ft steps. Manual flight-control or throttle input disengages it automatically.
 
 Choose an aircraft to load its visual model and flight profile. The time slider changes the simulated UTC time and solar lighting. Select **Ativar áudio** to enable the locally generated engine, wind, and stall-warning sounds; browsers require this user action before playing audio. If terrain cannot be loaded, the simulator switches to an ellipsoid surface and reports the fallback.
+
+Select a departure airport before starting; the globe and terrain are initialized only after confirmation. During a flight, press **M** to open the interactive map, select one of its listed airports or click an airport marker, then choose **Voar para** to relocate there. The map follows the aircraft until panning or zooming; use **Acompanhar avião** to recenter it.
+
+The **Vento e turbulência** controls configure wind speed, meteorological direction (the direction it comes from), and gust intensity. Wind changes air-relative speed, drift, and crosswind load. Cesium's water-mask shader animates ocean surfaces when World Terrain is available; a local post-process shader adds restrained air shimmer and crosswind distortion without external assets.
